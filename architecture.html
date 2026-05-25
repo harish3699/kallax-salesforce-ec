@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KALLAX AI on Salesforce Experience Cloud — Architecture Document</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #0058A3;
+      --blue-light: #EFF6FF;
+      --blue-mid: #BFDBFE;
+      --yellow: #FFDA1A;
+      --dark: #111827;
+      --gray-900: #111827;
+      --gray-700: #374151;
+      --gray-500: #6B7280;
+      --gray-300: #D1D5DB;
+      --gray-100: #F3F4F6;
+      --gray-50: #F9FAFB;
+      --green: #059669;
+      --green-light: #D1FAE5;
+      --purple: #7C3AED;
+      --purple-light: #EDE9FE;
+      --orange: #D97706;
+      --orange-light: #FEF3C7;
+      --red: #DC2626;
+      --red-light: #FEE2E2;
+      --sf-blue: #00A1E0;
+      --sf-blue-light: #E6F7FF;
+    }
+
+    body { font-family: 'Inter', sans-serif; color: var(--gray-900); background: #fff; line-height: 1.6; }
+
+    .doc-header { background: var(--blue); color: #fff; padding: 48px 60px 40px; }
+    .doc-header .badge { display: inline-block; background: var(--yellow); color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; margin-bottom: 16px; }
+    .doc-header .badge-sf { display: inline-block; background: rgba(255,255,255,0.15); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; margin-bottom: 16px; margin-left: 8px; border: 1px solid rgba(255,255,255,0.3); }
+    .doc-header h1 { font-size: 36px; font-weight: 700; line-height: 1.2; margin-bottom: 12px; }
+    .doc-header p { font-size: 16px; opacity: 0.8; max-width: 680px; }
+    .doc-meta { margin-top: 28px; display: flex; gap: 32px; flex-wrap: wrap; }
+    .doc-meta-item { font-size: 13px; opacity: 0.75; }
+    .doc-meta-item strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.6; margin-bottom: 2px; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 0 60px; }
+
+    .toc { background: var(--gray-50); border: 1px solid var(--gray-300); border-radius: 8px; padding: 28px 32px; margin: 48px 0 40px; }
+    .toc h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--gray-500); margin-bottom: 16px; }
+    .toc ol { padding-left: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 40px; }
+    .toc li a { color: var(--blue); text-decoration: none; font-size: 14px; font-weight: 500; }
+    .toc li a:hover { text-decoration: underline; }
+
+    section { margin-bottom: 56px; }
+    .section-number { font-size: 12px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
+    h2.section-title { font-size: 26px; font-weight: 700; color: var(--dark); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--gray-100); }
+    h3 { font-size: 17px; font-weight: 600; color: var(--dark); margin: 28px 0 10px; }
+    p { font-size: 15px; color: var(--gray-700); margin-bottom: 14px; line-height: 1.7; }
+
+    /* ── ARCH DIAGRAM ── */
+    .arch-diagram { background: var(--gray-50); border: 1px solid var(--gray-300); border-radius: 12px; padding: 40px; margin: 28px 0; overflow-x: auto; }
+    .arch-flow { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: nowrap; min-width: 700px; }
+    .arch-node { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+    .arch-box { border-radius: 8px; padding: 12px 16px; text-align: center; min-width: 100px; }
+    .arch-box .icon { font-size: 22px; display: block; margin-bottom: 4px; }
+    .arch-box .label { font-size: 12px; font-weight: 700; display: block; }
+    .arch-box .sublabel { font-size: 10px; opacity: 0.75; display: block; margin-top: 2px; }
+    .arch-box.user     { background: var(--gray-100); border: 1px solid var(--gray-300); }
+    .arch-box.sf-ec    { background: #00A1E0; color: #fff; }
+    .arch-box.lwc      { background: var(--blue-light); border: 1px solid var(--blue-mid); color: var(--blue); }
+    .arch-box.ngrok    { background: #1F2937; color: #fff; }
+    .arch-box.flowise  { background: var(--blue-light); border: 1px solid var(--blue-mid); color: var(--blue); }
+    .arch-box.pinecone { background: var(--green-light); border: 1px solid #6EE7B7; color: var(--green); }
+    .arch-box.groq     { background: var(--purple-light); border: 1px solid #C4B5FD; color: var(--purple); }
+    .arch-box.csp      { background: var(--orange-light); border: 1px solid #FCD34D; color: var(--orange); }
+    .arch-arrow { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 4px; flex-shrink: 0; }
+    .arch-arrow .line { width: 32px; height: 2px; background: var(--gray-300); position: relative; }
+    .arch-arrow .line::after { content: ''; position: absolute; right: -1px; top: -4px; border-left: 7px solid var(--gray-300); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+    .arch-arrow .step { font-size: 9px; color: var(--gray-500); font-weight: 600; white-space: nowrap; }
+
+    /* ── LWC COMPONENT DIAGRAM ── */
+    .lwc-diagram { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 24px 0; }
+    .lwc-component { border: 2px solid var(--blue); border-radius: 10px; overflow: hidden; }
+    .lwc-component-header { background: var(--blue); color: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+    .lwc-component-header .lwc-icon { font-size: 18px; }
+    .lwc-component-header .lwc-name { font-size: 14px; font-weight: 700; }
+    .lwc-component-header .lwc-file { font-size: 11px; opacity: 0.75; font-family: 'JetBrains Mono', monospace; display: block; margin-top: 2px; }
+    .lwc-component-body { padding: 16px; background: #fff; }
+    .lwc-file-list { list-style: none; margin: 0; padding: 0; }
+    .lwc-file-list li { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--gray-100); font-size: 13px; }
+    .lwc-file-list li:last-child { border-bottom: none; }
+    .lwc-file-list .fname { font-family: 'JetBrains Mono', monospace; color: var(--blue); font-size: 12px; white-space: nowrap; }
+    .lwc-file-list .fdesc { color: var(--gray-700); }
+
+    /* ── SF METADATA LAYERS ── */
+    .sf-layers { margin: 24px 0; }
+    .sf-layer { display: flex; gap: 16px; align-items: stretch; margin-bottom: 4px; }
+    .sf-layer-label { width: 200px; flex-shrink: 0; background: var(--gray-900); color: #fff; border-radius: 6px; padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; }
+    .sf-layer-items { flex: 1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .sf-chip { background: var(--gray-100); border: 1px solid var(--gray-300); border-radius: 6px; padding: 6px 12px; font-size: 12px; font-family: 'JetBrains Mono', monospace; color: var(--gray-700); white-space: nowrap; }
+    .sf-chip.blue { background: var(--blue-light); border-color: var(--blue-mid); color: var(--blue); }
+    .sf-chip.green { background: var(--green-light); border-color: #6EE7B7; color: var(--green); }
+    .sf-chip.orange { background: var(--orange-light); border-color: #FCD34D; color: var(--orange); }
+    .sf-chip.purple { background: var(--purple-light); border-color: #C4B5FD; color: var(--purple); }
+
+    /* ── RAG FLOW ── */
+    .rag-flow { display: grid; grid-template-columns: 1fr; gap: 0; margin: 24px 0; }
+    .rag-step { display: flex; gap: 16px; align-items: flex-start; padding: 16px 20px; border-left: 3px solid var(--gray-300); margin-left: 16px; position: relative; }
+    .rag-step::before { content: attr(data-step); position: absolute; left: -14px; top: 16px; width: 26px; height: 26px; background: var(--blue); color: #fff; border-radius: 50%; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .rag-step:last-child { border-left-color: transparent; }
+    .rag-step-content h4 { font-size: 14px; font-weight: 600; color: var(--dark); margin-bottom: 4px; }
+    .rag-step-content p { font-size: 13px; color: var(--gray-500); margin: 0; }
+
+    /* ── TOOL CARDS ── */
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0; }
+    .tool-card { border: 1px solid var(--gray-300); border-radius: 10px; padding: 20px 22px; position: relative; overflow: hidden; }
+    .tool-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+    .tool-card.tc-blue::before   { background: var(--blue); }
+    .tool-card.tc-green::before  { background: var(--green); }
+    .tool-card.tc-orange::before { background: var(--orange); }
+    .tool-card.tc-purple::before { background: var(--purple); }
+    .tool-card.tc-dark::before   { background: var(--dark); }
+    .tool-card.tc-sf::before     { background: #00A1E0; }
+    .tool-card.tc-red::before    { background: var(--red); }
+    .tool-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .tool-icon { font-size: 24px; }
+    .tool-name { font-size: 15px; font-weight: 700; color: var(--dark); }
+    .tool-type { font-size: 11px; color: var(--gray-500); font-weight: 500; display: block; }
+    .tool-card p { font-size: 13px; color: var(--gray-700); margin-bottom: 10px; line-height: 1.6; }
+    .tool-why { background: var(--gray-50); border-radius: 6px; padding: 8px 12px; font-size: 12px; color: var(--gray-700); border-left: 3px solid var(--gray-300); }
+    .tool-why strong { color: var(--dark); }
+
+    /* ── CODE BLOCKS ── */
+    .code-block { background: var(--gray-900); color: #E5E7EB; border-radius: 8px; padding: 20px 24px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7; margin: 16px 0; overflow-x: auto; }
+    .code-block .comment { color: #6B7280; }
+    .code-block .key { color: #93C5FD; }
+    .code-block .val { color: #86EFAC; }
+    .code-block .str { color: #FCA5A5; }
+    .code-block .tag { color: #FDBA74; }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 20px 0; }
+    th { background: var(--gray-900); color: #fff; padding: 10px 16px; text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    td { padding: 10px 16px; border-bottom: 1px solid var(--gray-100); color: var(--gray-700); vertical-align: top; }
+    tr:hover td { background: var(--gray-50); }
+    td code { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--blue); }
+
+    /* ── CALLOUT ── */
+    .callout { border-radius: 8px; padding: 16px 20px; margin: 20px 0; display: flex; gap: 12px; }
+    .callout.info    { background: var(--blue-light);   border: 1px solid var(--blue-mid); }
+    .callout.success { background: var(--green-light);  border: 1px solid #6EE7B7; }
+    .callout.warning { background: var(--orange-light); border: 1px solid #FCD34D; }
+    .callout.sf      { background: #E6F7FF; border: 1px solid #91D5FF; }
+    .callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .callout-body { font-size: 14px; color: var(--gray-700); line-height: 1.6; }
+    .callout-body strong { color: var(--dark); display: block; margin-bottom: 2px; }
+
+    /* ── SECURITY ── */
+    .security-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+    .security-item { border-radius: 8px; padding: 14px 16px; display: flex; gap: 10px; }
+    .security-item.safe { background: var(--green-light); border: 1px solid #6EE7B7; }
+    .security-item.risk { background: var(--orange-light); border: 1px solid #FCD34D; }
+    .security-item .si-icon { font-size: 16px; flex-shrink: 0; }
+    .security-item .si-title { font-size: 13px; font-weight: 600; color: var(--dark); margin-bottom: 2px; }
+    .security-item .si-desc { font-size: 12px; color: var(--gray-700); }
+
+    /* ── FOOTER ── */
+    .doc-footer { background: var(--gray-900); color: #9CA3AF; padding: 32px 60px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 60px; }
+    .doc-footer strong { color: #fff; }
+
+    @media (max-width: 700px) {
+      .doc-header { padding: 32px 24px; }
+      .container { padding: 0 24px; }
+      .tool-grid, .lwc-diagram, .security-grid { grid-template-columns: 1fr; }
+      .toc ol { grid-template-columns: 1fr; }
+      .doc-footer { padding: 24px; }
+      .sf-layer { flex-direction: column; }
+      .sf-layer-label { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="doc-header">
+  <div>
+    <div class="badge" style="display:inline-block;">Architecture Document</div>
+    <div class="badge-sf" style="display:inline-block;">Salesforce Experience Cloud</div>
+  </div>
+  <h1>KALLAX AI Support — Salesforce EC</h1>
+  <p>Technical architecture for embedding a Flowise RAG chatbot inside a Salesforce Experience Cloud (LWR) site using custom Lightning Web Components — no Agentforce license required.</p>
+  <div class="doc-meta">
+    <div class="doc-meta-item"><strong>Author</strong>Harish Mondepu</div>
+    <div class="doc-meta-item"><strong>Date</strong>May 2026</div>
+    <div class="doc-meta-item"><strong>Version</strong>1.0</div>
+    <div class="doc-meta-item"><strong>Org</strong>haiilo-dev (Developer Edition)</div>
+    <div class="doc-meta-item"><strong>Site Type</strong>LWR — Build Your Own</div>
+    <div class="doc-meta-item"><strong>Status</strong>Live</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- TOC -->
+  <div class="toc">
+    <h2>Table of Contents</h2>
+    <ol>
+      <li><a href="#overview">Project Overview</a></li>
+      <li><a href="#architecture">System Architecture</a></li>
+      <li><a href="#sf-components">Salesforce Components</a></li>
+      <li><a href="#lwc">LWC Architecture</a></li>
+      <li><a href="#lws-challenge">The LWS Challenge &amp; Fix</a></li>
+      <li><a href="#rag-connection">RAG Connection — How It Works</a></li>
+      <li><a href="#tools">Tools &amp; Technology</a></li>
+      <li><a href="#deployment">Deployment Process</a></li>
+      <li><a href="#security">Security Considerations</a></li>
+      <li><a href="#ops">Operations &amp; Limitations</a></li>
+    </ol>
+  </div>
+
+  <!-- 1. OVERVIEW -->
+  <section id="overview">
+    <div class="section-number">Section 1</div>
+    <h2 class="section-title">Project Overview</h2>
+
+    <p>This project embeds the same Flowise RAG pipeline used in the standalone Vercel webapp directly inside a <strong>Salesforce Experience Cloud site</strong>. The result: a live AI chatbot accessible from within Salesforce — powered entirely by an external open-source stack — without purchasing or configuring Agentforce.</p>
+
+    <p>The target audience for this architecture is Salesforce customers who want AI-powered knowledge assistance in their portals, communities, or support sites, but either do not hold an Agentforce license or want full control over their AI pipeline and data.</p>
+
+    <div class="callout success">
+      <div class="callout-icon">✅</div>
+      <div class="callout-body">
+        <strong>Key insight: Salesforce as a front-end, not an AI platform</strong>
+        Salesforce Experience Cloud is used purely as the UI layer. The AI intelligence (RAG pipeline, vector search, LLM inference) lives entirely outside Salesforce. The LWC communicates with the external AI via a standard REST API call — the same way any webpage would.
+      </div>
+    </div>
+
+    <h3>What Was Built</h3>
+    <table>
+      <thead><tr><th>Component</th><th>What It Does</th></tr></thead>
+      <tbody>
+        <tr><td><strong>kallaxHomePage LWC</strong></td><td>Full page UI — hero section, product card, FAQ accordion, support options. All CSS works (flex, grid, gradients, shadows).</td></tr>
+        <tr><td><strong>flowiseChatbot LWC</strong></td><td>Floating chat button (bottom-right) + chat window. Calls Flowise REST API directly via <code>fetch()</code>. No script injection.</td></tr>
+        <tr><td><strong>CSP Trusted Sites</strong></td><td>Allowlists the ngrok domain for <code>connect-src</code> so Salesforce permits the <code>fetch()</code> call to the external AI endpoint.</td></tr>
+        <tr><td><strong>DigitalExperienceBundle</strong></td><td>The LWR site metadata — theme, layout, home page, routes — deployed and version-controlled via Salesforce CLI.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 2. ARCHITECTURE -->
+  <section id="architecture">
+    <div class="section-number">Section 2</div>
+    <h2 class="section-title">System Architecture</h2>
+
+    <p>The architecture has three distinct tiers: the <strong>Salesforce platform</strong> (front-end), a <strong>tunnel layer</strong> (ngrok), and the <strong>external AI backend</strong> (Flowise + Pinecone + Groq). Salesforce has no direct awareness of the AI stack — it simply renders the LWC and the LWC makes an outbound HTTP call.</p>
+
+    <div class="arch-diagram">
+      <div style="text-align:center; margin-bottom: 24px;">
+        <span style="font-size:12px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px;">Request Flow — User asks a question on the EC site</span>
+      </div>
+      <div class="arch-flow">
+        <div class="arch-node">
+          <div class="arch-box user">
+            <span class="icon">👤</span>
+            <span class="label">User</span>
+            <span class="sublabel">Browser</span>
+          </div>
+        </div>
+        <div class="arch-arrow"><div class="line"></div><div class="step">visits</div></div>
+        <div class="arch-node">
+          <div class="arch-box sf-ec">
+            <span class="icon">☁️</span>
+            <span class="label">Salesforce EC</span>
+            <span class="sublabel">LWR Site</span>
+          </div>
+        </div>
+        <div class="arch-arrow"><div class="line"></div><div class="step">renders</div></div>
+        <div class="arch-node">
+          <div class="arch-box lwc">
+            <span class="icon">⚡</span>
+            <span class="label">LWC</span>
+            <span class="sublabel">flowiseChatbot</span>
+          </div>
+        </div>
+        <div class="arch-arrow"><div class="line"></div><div class="step">fetch POST</div></div>
+        <div class="arch-node">
+          <div class="arch-box ngrok">
+            <span class="icon">🔗</span>
+            <span class="label">ngrok</span>
+            <span class="sublabel">HTTPS Tunnel</span>
+          </div>
+        </div>
+        <div class="arch-arrow"><div class="line"></div><div class="step">forwards</div></div>
+        <div class="arch-node">
+          <div class="arch-box flowise">
+            <span class="icon">⚙️</span>
+            <span class="label">Flowise</span>
+            <span class="sublabel">RAG Engine</span>
+          </div>
+        </div>
+        <div class="arch-arrow"><div class="line"></div><div class="step">retrieve</div></div>
+        <div class="arch-node">
+          <div class="arch-box pinecone">
+            <span class="icon">🌲</span>
+            <span class="label">Pinecone</span>
+            <span class="sublabel">Vector DB</span>
+          </div>
+        </div>
+        <div class="arch-arrow"><div class="line"></div><div class="step">generate</div></div>
+        <div class="arch-node">
+          <div class="arch-box groq">
+            <span class="icon">🧠</span>
+            <span class="label">Groq</span>
+            <span class="sublabel">Llama 3.3 70B</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 32px; border-top: 1px solid #E5E7EB; padding-top: 20px; text-align:center;">
+        <span style="font-size:12px; font-weight:700; color:#6B7280; text-transform:uppercase; letter-spacing:1px;">Salesforce Org — What's Deployed</span>
+        <div style="margin-top:20px;">
+          <div class="sf-layers">
+            <div class="sf-layer">
+              <div class="sf-layer-label">Experience Site</div>
+              <div class="sf-layer-items">
+                <span class="sf-chip blue">DigitalExperienceBundle</span>
+                <span class="sf-chip blue">KALLAX_Support1</span>
+                <span class="sf-chip">LWR Template</span>
+                <span class="sf-chip">Build Your Own</span>
+              </div>
+            </div>
+            <div class="sf-layer" style="margin-top:8px;">
+              <div class="sf-layer-label">LWC Components</div>
+              <div class="sf-layer-items">
+                <span class="sf-chip blue">c:kallaxHomePage</span>
+                <span class="sf-chip blue">c:flowiseChatbot</span>
+              </div>
+            </div>
+            <div class="sf-layer" style="margin-top:8px;">
+              <div class="sf-layer-label">CSP Trusted Sites</div>
+              <div class="sf-layer-items">
+                <span class="sf-chip orange">FlowiseNgrok (connect-src)</span>
+                <span class="sf-chip orange">FlowiseCDN (script-src)</span>
+                <span class="sf-chip orange">GoogleFonts (font-src)</span>
+              </div>
+            </div>
+            <div class="sf-layer" style="margin-top:8px;">
+              <div class="sf-layer-label">Deployment</div>
+              <div class="sf-layer-items">
+                <span class="sf-chip green">Salesforce CLI (sf)</span>
+                <span class="sf-chip green">Experience Builder → Publish</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Three-Tier Breakdown</h3>
+    <table>
+      <thead><tr><th>Tier</th><th>Components</th><th>Hosting</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Salesforce (Front-end)</strong></td><td>Experience Cloud LWR site, 2 LWC components, 3 CSP Trusted Sites, DigitalExperienceBundle metadata</td><td>Salesforce org (haiilo-dev)</td></tr>
+        <tr><td><strong>Tunnel</strong></td><td>ngrok static domain — bridges Salesforce's outbound fetch to local Flowise</td><td>Local Docker container</td></tr>
+        <tr><td><strong>AI Backend</strong></td><td>Flowise, Pinecone (vector store), HuggingFace (embeddings), Groq (inference)</td><td>Local Docker + managed cloud services</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3. SF COMPONENTS -->
+  <section id="sf-components">
+    <div class="section-number">Section 3</div>
+    <h2 class="section-title">Salesforce Components</h2>
+
+    <h3>DigitalExperienceBundle (LWR)</h3>
+    <p>The entire Experience Cloud site is captured as a <strong>DigitalExperienceBundle</strong> — the correct metadata type for LWR (Lightning Web Runtime) sites. This is distinct from the older <code>ExperienceBundle</code> type used for Aura-based sites.</p>
+
+    <div class="callout sf">
+      <div class="callout-icon">☁️</div>
+      <div class="callout-body">
+        <strong>DigitalExperienceBundle vs ExperienceBundle</strong>
+        LWR sites (Build Your Own, LWR) use <code>DigitalExperienceBundle</code>. Classic Aura sites use <code>ExperienceBundle</code>. Using the wrong type causes retrieval and deployment failures. The "Enable ExperienceBundle Metadata API" flag in Setup → Digital Experiences → Settings must be enabled before retrieval via CLI.
+      </div>
+    </div>
+
+    <h3>Bundle Structure</h3>
+    <table>
+      <thead><tr><th>Metadata Type</th><th>File Path</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>sfdc_cms__view/home</code></td><td><code>content.json</code></td><td>Home page layout — references <code>c:kallaxHomePage</code> and <code>c:flowiseChatbot</code></td></tr>
+        <tr><td><code>sfdc_cms__themeLayout</code></td><td><code>scopedHeaderAndFooter/content.json</code></td><td>IKEA-styled header and footer applied site-wide</td></tr>
+        <tr><td><code>sfdc_cms__brandingSet</code></td><td><code>Build_Your_Own_LWR/content.json</code></td><td>Primary accent colour set to IKEA blue <code>#0058A3</code></td></tr>
+        <tr><td><code>sfdc_cms__styles</code></td><td><code>styles_css/styles.css</code></td><td>Global Noto Sans font import and CSS variables</td></tr>
+        <tr><td><code>sfdc_cms__route/*</code></td><td>Various <code>content.json</code></td><td>Standard site routes (home, login, register, error pages)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>CSP Trusted Sites</h3>
+    <p>Salesforce's Content Security Policy blocks all outbound network calls by default. Three CSP Trusted Sites were deployed to permit the required external resources:</p>
+    <table>
+      <thead><tr><th>Name</th><th>Domain</th><th>Directives Enabled</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>FlowiseNgrok</code></td><td><code>unrelated-dedicator-muskiness.ngrok-free.dev</code></td><td><code>connect-src</code></td><td>Allows <code>fetch()</code> calls from LWC to the Flowise API</td></tr>
+        <tr><td><code>FlowiseCDN</code></td><td><code>cdn.jsdelivr.net</code></td><td><code>script-src</code></td><td>Allows loading Flowise embed JS from jsDelivr CDN</td></tr>
+        <tr><td><code>GoogleFonts</code></td><td><code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code></td><td><code>font-src</code>, <code>style-src</code></td><td>Loads Noto Sans for IKEA typography</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warning">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <strong>The most critical CSP directive is <code>connect-src</code> on FlowiseNgrok.</strong>
+        Without it, the browser silently blocks the <code>fetch()</code> call and the chatbot returns "Sorry — could not reach the AI." This is the first thing to check if the chat stops working after a CSP change.
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. LWC ARCHITECTURE -->
+  <section id="lwc">
+    <div class="section-number">Section 4</div>
+    <h2 class="section-title">LWC Architecture</h2>
+
+    <p>Two LWC components were built for the KALLAX site. Both are exposed to Experience Builder (<code>isExposed: true</code>) with the <code>lightningCommunity__Page</code> target, making them available for drag-and-drop placement on any site page.</p>
+
+    <div class="lwc-diagram">
+      <div class="lwc-component">
+        <div class="lwc-component-header">
+          <div class="lwc-icon">🏠</div>
+          <div>
+            <div class="lwc-name">kallaxHomePage</div>
+            <span class="lwc-file">c:kallaxHomePage</span>
+          </div>
+        </div>
+        <div class="lwc-component-body">
+          <ul class="lwc-file-list">
+            <li><span class="fname">kallaxHomePage.html</span><span class="fdesc">Hero, product strip, product card SVG, FAQ accordion, support options</span></li>
+            <li><span class="fname">kallaxHomePage.css</span><span class="fdesc">Full IKEA styling — gradients, flex grid, shadow, transitions</span></li>
+            <li><span class="fname">kallaxHomePage.js</span><span class="fdesc">@track state for FAQ toggle and product tag selection; computed getters for CSS classes</span></li>
+            <li><span class="fname">kallaxHomePage.js-meta.xml</span><span class="fdesc">isExposed: true, target: lightningCommunity__Page</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="lwc-component">
+        <div class="lwc-component-header">
+          <div class="lwc-icon">💬</div>
+          <div>
+            <div class="lwc-name">flowiseChatbot</div>
+            <span class="lwc-file">c:flowiseChatbot</span>
+          </div>
+        </div>
+        <div class="lwc-component-body">
+          <ul class="lwc-file-list">
+            <li><span class="fname">flowiseChatbot.html</span><span class="fdesc">Fixed-position FAB button + chat window with message bubbles and text input</span></li>
+            <li><span class="fname">flowiseChatbot.css</span><span class="fdesc">:host position:fixed bottom-right; IKEA blue chat window; bot/user bubble styles</span></li>
+            <li><span class="fname">flowiseChatbot.js</span><span class="fdesc">@api props (chatflowId, apiHost); @track messages/isLoading; sendMessage() via fetch()</span></li>
+            <li><span class="fname">flowiseChatbot.js-meta.xml</span><span class="fdesc">isExposed: true; @api targetConfig for all chatbot properties</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3>flowiseChatbot — Configurable Properties</h3>
+    <p>All chatbot properties are exposed as <code>@api</code> on the LWC so they can be set either in Experience Builder's property panel or directly in the page's <code>content.json</code>:</p>
+    <table>
+      <thead><tr><th>Property</th><th>Type</th><th>Default</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>chatflowId</code></td><td>String</td><td><code>08a01629-...</code></td><td>Flowise chatflow UUID — identifies which RAG pipeline to call</td></tr>
+        <tr><td><code>apiHost</code></td><td>String</td><td>ngrok URL</td><td>Base URL of the Flowise instance — update here when ngrok domain changes</td></tr>
+        <tr><td><code>botTitle</code></td><td>String</td><td>KALLAX AI Assistant</td><td>Chat window header title</td></tr>
+        <tr><td><code>welcomeMsg</code></td><td>String</td><td>Hi! Ask me anything…</td><td>First message shown when chat opens with no history</td></tr>
+        <tr><td><code>primaryColor</code></td><td>String</td><td><code>#0058A3</code></td><td>Reserved for future dynamic theming</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Why htmlEditor Was Abandoned</h3>
+    <p>The initial approach used the standard <code>community_builder:htmlEditor</code> component to render the page content via rich text. This was abandoned because the htmlEditor's sanitiser strips critical CSS properties:</p>
+    <table>
+      <thead><tr><th>CSS Property</th><th>htmlEditor</th><th>LWC .css file</th></tr></thead>
+      <tbody>
+        <tr><td><code>display: flex / grid</code></td><td>❌ Stripped</td><td>✅ Works</td></tr>
+        <tr><td><code>background: linear-gradient(...)</code></td><td>❌ Stripped</td><td>✅ Works</td></tr>
+        <tr><td><code>box-shadow</code></td><td>❌ Stripped</td><td>✅ Works</td></tr>
+        <tr><td><code>transition / transform</code></td><td>❌ Stripped</td><td>✅ Works</td></tr>
+        <tr><td><code>background-color</code></td><td>✅ Works</td><td>✅ Works</td></tr>
+        <tr><td><code>padding / margin / border</code></td><td>✅ Works</td><td>✅ Works</td></tr>
+      </tbody>
+    </table>
+    <p>Moving all page content into a native LWC component unlocked full CSS support — the same styles used in the Vercel webapp now render correctly in Experience Cloud.</p>
+  </section>
+
+  <!-- 5. LWS CHALLENGE -->
+  <section id="lws-challenge">
+    <div class="section-number">Section 5</div>
+    <h2 class="section-title">The Lightning Web Security Challenge &amp; Fix</h2>
+
+    <p>This was the critical engineering problem in the project. The initial design followed the same pattern as the Vercel webapp: inject the Flowise embed widget via a <code>&lt;script type="module"&gt;</code> tag and let it render the chat UI. <strong>This approach is completely blocked in LWR Experience Cloud.</strong></p>
+
+    <h3>What Lightning Web Security (LWS) Does</h3>
+    <p>LWS is Salesforce's JavaScript sandbox for LWR. It virtualises the DOM and prevents any code running inside an LWC from:</p>
+    <table>
+      <thead><tr><th>Blocked Operation</th><th>Reason</th></tr></thead>
+      <tbody>
+        <tr><td><code>document.head.appendChild(script)</code></td><td>Cannot inject new script tags into the document</td></tr>
+        <tr><td><code>document.createElement('script')</code></td><td>Script creation outside the component is prohibited</td></tr>
+        <tr><td>Accessing <code>window</code> directly</td><td>Window is virtualised — not the real browser window</td></tr>
+        <tr><td>Modifying <code>document.body</code></td><td>DOM outside the component's shadow root is off-limits</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warning">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <strong>Why the Flowise embed widget fails silently</strong>
+        The Flowise embed widget works by injecting a web component (<code>&lt;flowise-chatbot&gt;</code>) into the document body via a dynamically created script tag. LWS blocks the script injection without throwing a visible error — the widget simply never appears.
+      </div>
+    </div>
+
+    <h3>The Solution — Native LWC Chat UI</h3>
+    <p>Instead of using the embed widget, the <code>flowiseChatbot</code> LWC was rewritten to build its own chat interface natively in HTML/CSS/JS. The AI connection is made via a plain <code>fetch()</code> call — which LWS fully supports, provided the target domain is in the CSP Trusted Sites list.</p>
+
+    <div class="code-block">
+<span class="comment">// OLD approach — blocked by LWS in LWR</span>
+<span class="key">const</span> <span class="val">script</span> = <span class="val">document</span>.createElement(<span class="str">'script'</span>);
+<span class="val">script</span>.type = <span class="str">'module'</span>;
+<span class="val">script</span>.src = <span class="str">'https://cdn.jsdelivr.net/npm/flowise-embed/dist/web.js'</span>;
+<span class="val">document</span>.head.appendChild(<span class="val">script</span>);  <span class="comment">// ❌ BLOCKED by LWS</span>
+
+<span class="comment">// NEW approach — fully supported by LWS</span>
+<span class="key">const</span> <span class="val">res</span> = <span class="key">await</span> fetch(
+  <span class="str">`${this.apiHost}/api/v1/prediction/${this.chatflowId}`</span>,
+  {
+    method: <span class="str">'POST'</span>,
+    headers: { <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span> },
+    body: JSON.stringify({ question: <span class="val">text</span> })
+  }
+);  <span class="comment">// ✅ Works — CSP connect-src allowlists the ngrok domain</span>
+<span class="key">const</span> <span class="val">data</span> = <span class="key">await</span> <span class="val">res</span>.json();
+<span class="val">this</span>._addMessage(<span class="val">data</span>.text || <span class="val">data</span>.answer, <span class="str">'bot'</span>);
+    </div>
+
+    <p>The LWC now owns the entire chat experience — the UI (FAB button, chat window, message bubbles, input), the state management (@track), and the API call. This is actually more portable: the same pattern works for any REST-based AI API, not just Flowise.</p>
+  </section>
+
+  <!-- 6. RAG CONNECTION -->
+  <section id="rag-connection">
+    <div class="section-number">Section 6</div>
+    <h2 class="section-title">RAG Connection — How It Works</h2>
+
+    <p>The RAG pipeline itself is identical to the Vercel webapp — Flowise, Pinecone, Groq, HuggingFace. The only difference is the caller: instead of a browser loading a Vercel HTML page, the caller is a Salesforce LWC. The Flowise API doesn't know or care about the difference.</p>
+
+    <h3>Query Flow — Step by Step</h3>
+    <div class="rag-flow">
+      <div class="rag-step" data-step="1">
+        <div class="rag-step-content">
+          <h4>User types a question in the LWC chat window</h4>
+          <p>The <code>handleInput</code> event updates <code>@track inputValue</code>. Enter key or send button triggers <code>sendMessage()</code>. The message is immediately added to the <code>messages</code> array and displayed in the UI.</p>
+        </div>
+      </div>
+      <div class="rag-step" data-step="2">
+        <div class="rag-step-content">
+          <h4>LWC makes a POST request to the Flowise prediction endpoint</h4>
+          <p><code>fetch(apiHost + '/api/v1/prediction/' + chatflowId)</code> with <code>{ question: text }</code> in the body. The CSP Trusted Site <code>FlowiseNgrok</code> (connect-src) permits this call. The loading indicator is set while awaiting the response.</p>
+        </div>
+      </div>
+      <div class="rag-step" data-step="3">
+        <div class="rag-step-content">
+          <h4>ngrok forwards the HTTPS request to Flowise on localhost:3000</h4>
+          <p>The permanent ngrok static domain (<code>unrelated-dedicator-muskiness.ngrok-free.dev</code>) tunnels the request to the local Docker container running Flowise. This is transparent to both Salesforce and the user.</p>
+        </div>
+      </div>
+      <div class="rag-step" data-step="4">
+        <div class="rag-step-content">
+          <h4>Flowise executes the RAG pipeline</h4>
+          <p>The Conversational Retrieval QA Chain embeds the question via HuggingFace (384-dim), searches Pinecone for the top-k semantically similar KALLAX manual chunks, builds an augmented prompt, and sends it to Groq (Llama 3.3 70B).</p>
+        </div>
+      </div>
+      <div class="rag-step" data-step="5">
+        <div class="rag-step-content">
+          <h4>Answer returned as JSON, displayed in LWC</h4>
+          <p>Flowise returns <code>{ text: "..." }</code>. The LWC appends this to the <code>messages</code> array as a bot message. The <code>_scrollToBottom()</code> method auto-scrolls the chat window. Total round-trip: ~1–2 seconds.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>API Contract</h3>
+    <div class="code-block">
+<span class="comment">// Request — sent by flowiseChatbot LWC</span>
+<span class="key">POST</span> <span class="str">https://unrelated-dedicator-muskiness.ngrok-free.dev/api/v1/prediction/08a01629-18df-4413-b468-c9c87731ed2a</span>
+<span class="key">Content-Type:</span> <span class="val">application/json</span>
+<span class="val">{</span>
+  <span class="key">"question"</span>: <span class="str">"Which inserts fit KALLAX?"</span>
+<span class="val">}</span>
+
+<span class="comment">// Response — returned by Flowise</span>
+<span class="val">{</span>
+  <span class="key">"text"</span>: <span class="str">"KALLAX is compatible with: DRONA fabric boxes, KALLAX insert with door, KALLAX insert with 2 drawers, KALLAX insert with shelf, and TJENA box with lid. The internal compartment size is 33×33 cm."</span>,
+  <span class="key">"chatId"</span>: <span class="str">"session-abc123"</span>,
+  <span class="key">"sessionId"</span>: <span class="str">"session-abc123"</span>
+<span class="val">}</span>
+    </div>
+  </section>
+
+  <!-- 7. TOOLS -->
+  <section id="tools">
+    <div class="section-number">Section 7</div>
+    <h2 class="section-title">Tools &amp; Technology</h2>
+
+    <div class="tool-grid">
+
+      <div class="tool-card tc-sf">
+        <div class="tool-card-header">
+          <div class="tool-icon">☁️</div>
+          <div>
+            <div class="tool-name">Salesforce Experience Cloud (LWR)</div>
+            <span class="tool-type">Site Platform</span>
+          </div>
+        </div>
+        <p>Lightning Web Runtime (LWR) is Salesforce's modern site engine — faster rendering, full LWC support, and CSS isolation via shadow DOM. The "Build Your Own" template gives full design control without OOTB navigation constraints.</p>
+        <div class="tool-why"><strong>Why chosen:</strong> Demonstrates that enterprise-grade Salesforce portals can incorporate external AI without Agentforce. LWR's clean component model is ideal for embedding custom functionality.</div>
+      </div>
+
+      <div class="tool-card tc-blue">
+        <div class="tool-card-header">
+          <div class="tool-icon">⚡</div>
+          <div>
+            <div class="tool-name">Lightning Web Components (LWC)</div>
+            <span class="tool-type">UI Framework</span>
+          </div>
+        </div>
+        <p>Salesforce's standards-based web component framework. LWC uses shadow DOM for CSS isolation, meaning component styles are fully scoped and never conflict with the platform. All CSS properties are supported in LWC stylesheet files.</p>
+        <div class="tool-why"><strong>Why chosen:</strong> The only way to build truly custom UI in Experience Cloud. LWC CSS files support flex, grid, gradients, animations — unlike the htmlEditor rich text component which sanitises advanced CSS.</div>
+      </div>
+
+      <div class="tool-card tc-orange">
+        <div class="tool-card-header">
+          <div class="tool-icon">🔒</div>
+          <div>
+            <div class="tool-name">CSP Trusted Sites</div>
+            <span class="tool-type">Salesforce Security Policy</span>
+          </div>
+        </div>
+        <p>Salesforce's Content Security Policy allowlist. Each external domain that an LWC needs to communicate with must be explicitly registered as a CSP Trusted Site with the appropriate directive (<code>connect-src</code>, <code>script-src</code>, <code>font-src</code>).</p>
+        <div class="tool-why"><strong>Why critical:</strong> Without <code>connect-src</code> for the ngrok domain, the browser silently blocks the fetch call to Flowise and the chatbot returns an error. This is the most common failure point for external API integrations in Experience Cloud.</div>
+      </div>
+
+      <div class="tool-card tc-dark">
+        <div class="tool-card-header">
+          <div class="tool-icon">🛠️</div>
+          <div>
+            <div class="tool-name">Salesforce CLI (sf)</div>
+            <span class="tool-type">Deployment Tool</span>
+          </div>
+        </div>
+        <p>Salesforce's official command-line tool for deploying and retrieving metadata. Used to push LWC components, CSP Trusted Sites, and the DigitalExperienceBundle to the org. All project files are version-controlled locally and deployed via CLI.</p>
+        <div class="tool-why"><strong>Why chosen:</strong> Enables code-first development — everything is in source control on GitHub. Changes are deployed with a single command rather than clicking through Setup UI. Reproducible and auditable.</div>
+      </div>
+
+      <div class="tool-card tc-blue">
+        <div class="tool-card-header">
+          <div class="tool-icon">⚙️</div>
+          <div>
+            <div class="tool-name">Flowise</div>
+            <span class="tool-type">RAG Pipeline Engine</span>
+          </div>
+        </div>
+        <p>Self-hosted, open-source RAG pipeline builder. Runs in Docker, exposes a REST prediction API. The same Flowise instance serves both the Vercel webapp and the Salesforce Experience Cloud site — two front-ends, one backend.</p>
+        <div class="tool-why"><strong>Why chosen:</strong> No SaaS cost. REST API is simple enough to call from any LWC with a single fetch(). The chatflow ID acts as a natural routing key if multiple AI pipelines are needed.</div>
+      </div>
+
+      <div class="tool-card tc-dark">
+        <div class="tool-card-header">
+          <div class="tool-icon">🔗</div>
+          <div>
+            <div class="tool-name">ngrok Static Tunnel</div>
+            <span class="tool-type">HTTPS Bridge</span>
+          </div>
+        </div>
+        <p>Exposes local Flowise via a permanent HTTPS URL. The static domain never changes between restarts, meaning the CSP Trusted Site configuration and the LWC's <code>apiHost</code> property never need updating after initial setup.</p>
+        <div class="tool-why"><strong>Why critical for Salesforce:</strong> Salesforce requires HTTPS for all CSP domains. ngrok provides TLS termination for free, making the local Flowise instance appear as a proper HTTPS endpoint to Salesforce's CSP engine.</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 8. DEPLOYMENT -->
+  <section id="deployment">
+    <div class="section-number">Section 8</div>
+    <h2 class="section-title">Deployment Process</h2>
+
+    <h3>Initial Setup — One-Time Steps</h3>
+    <div class="rag-flow">
+      <div class="rag-step" data-step="1">
+        <div class="rag-step-content">
+          <h4>Enable ExperienceBundle Metadata API</h4>
+          <p>Setup → Digital Experiences → Settings → Enable ExperienceBundle Metadata API. Required before the CLI can retrieve or deploy DigitalExperienceBundle metadata.</p>
+        </div>
+      </div>
+      <div class="rag-step" data-step="2">
+        <div class="rag-step-content">
+          <h4>Authenticate CLI to org</h4>
+          <p><code>sf org login web --alias haiilo-dev</code> — opens browser for OAuth login. Stores auth token locally for subsequent deploys.</p>
+        </div>
+      </div>
+      <div class="rag-step" data-step="3">
+        <div class="rag-step-content">
+          <h4>Deploy all metadata</h4>
+          <p>Deploy LWC components, CSP Trusted Sites, and the DigitalExperienceBundle in sequence. See deploy commands below.</p>
+        </div>
+      </div>
+      <div class="rag-step" data-step="4">
+        <div class="rag-step-content">
+          <h4>Publish via Experience Builder</h4>
+          <p>Open Experience Builder → click Publish (top-right). Metadata deployment updates the draft site — publish pushes it live. This step cannot be automated via CLI.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Deploy Commands</h3>
+    <div class="code-block">
+<span class="comment"># 1. Deploy LWC components (chat widget + home page)</span>
+<span class="key">sf project deploy start</span> \
+  <span class="val">--source-dir</span> <span class="str">"force-app/main/default/lwc/flowiseChatbot"</span> \
+  <span class="val">--target-org</span> haiilo-dev
+
+<span class="key">sf project deploy start</span> \
+  <span class="val">--source-dir</span> <span class="str">"force-app/main/default/lwc/kallaxHomePage"</span> \
+  <span class="val">--target-org</span> haiilo-dev
+
+<span class="comment"># 2. Deploy CSP Trusted Sites</span>
+<span class="key">sf project deploy start</span> \
+  <span class="val">--source-dir</span> <span class="str">"force-app/main/default/cspTrustedSites"</span> \
+  <span class="val">--target-org</span> haiilo-dev
+
+<span class="comment"># 3. Deploy Experience Cloud site bundle (home page, theme, routes)</span>
+<span class="key">sf project deploy start</span> \
+  <span class="val">--source-dir</span> <span class="str">"force-app/main/default/digitalExperiences"</span> \
+  <span class="val">--target-org</span> haiilo-dev
+
+<span class="comment"># 4. Publish site — must be done in Experience Builder UI</span>
+<span class="comment"># Open: Setup → Digital Experiences → All Sites → KALLAX Support → Builder → Publish</span>
+    </div>
+
+    <h3>Updating the ngrok URL</h3>
+    <p>If the ngrok domain ever changes (e.g. switching to a different ngrok account), two things must be updated:</p>
+    <div class="code-block">
+<span class="comment"># 1. Update apiHost in flowiseChatbot LWC</span>
+<span class="comment"># Edit: force-app/main/default/lwc/flowiseChatbot/flowiseChatbot.js</span>
+<span class="key">@api</span> <span class="val">apiHost</span> = <span class="str">'https://NEW-DOMAIN.ngrok-free.dev'</span>;
+
+<span class="comment"># 2. Update CSP Trusted Site domain</span>
+<span class="comment"># Edit: force-app/main/default/cspTrustedSites/FlowiseNgrok.cspTrustedSite-meta.xml</span>
+<span class="tag">&lt;endpointUrl&gt;</span>https://NEW-DOMAIN.ngrok-free.dev<span class="tag">&lt;/endpointUrl&gt;</span>
+
+<span class="comment"># 3. Redeploy both</span>
+<span class="key">sf project deploy start</span> <span class="val">--source-dir</span> <span class="str">"force-app/main/default/lwc/flowiseChatbot"</span> <span class="val">--target-org</span> haiilo-dev
+<span class="key">sf project deploy start</span> <span class="val">--source-dir</span> <span class="str">"force-app/main/default/cspTrustedSites"</span> <span class="val">--target-org</span> haiilo-dev
+    </div>
+  </section>
+
+  <!-- 9. SECURITY -->
+  <section id="security">
+    <div class="section-number">Section 9</div>
+    <h2 class="section-title">Security Considerations</h2>
+
+    <div class="security-grid">
+      <div class="security-item safe">
+        <div class="si-icon">✅</div>
+        <div>
+          <div class="si-title">LWS prevents XSS by design</div>
+          <div class="si-desc">Lightning Web Security virtualises the DOM and blocks script injection, making cross-site scripting essentially impossible within an LWC. All user input in the chat is treated as plain text, not HTML.</div>
+        </div>
+      </div>
+      <div class="security-item safe">
+        <div class="si-icon">✅</div>
+        <div>
+          <div class="si-title">CSP whitelist is explicit</div>
+          <div class="si-desc">Only the three registered domains (ngrok, jsDelivr, Google Fonts) are allowed. No wildcard domains. CSP is enforced by Salesforce's platform — cannot be bypassed by the LWC code.</div>
+        </div>
+      </div>
+      <div class="security-item safe">
+        <div class="si-icon">✅</div>
+        <div>
+          <div class="si-title">API keys never in Salesforce</div>
+          <div class="si-desc">HuggingFace, Groq, and Pinecone API keys are stored inside Flowise (server-side, local machine). They never appear in the LWC code, the Salesforce org, or any browser-visible resource.</div>
+        </div>
+      </div>
+      <div class="security-item safe">
+        <div class="si-icon">✅</div>
+        <div>
+          <div class="si-title">All traffic over HTTPS</div>
+          <div class="si-desc">The LWC → ngrok connection is HTTPS (required by CSP). ngrok → Flowise uses localhost — never exposed to the internet. All chat messages are encrypted in transit.</div>
+        </div>
+      </div>
+      <div class="security-item risk">
+        <div class="si-icon">⚠️</div>
+        <div>
+          <div class="si-title">Prediction endpoint unauthenticated</div>
+          <div class="si-desc">The <code>/api/v1/prediction/{id}</code> endpoint on Flowise has no API key requirement. Anyone who discovers the ngrok URL can call it. For production, enable Flowise's API key authentication feature.</div>
+        </div>
+      </div>
+      <div class="security-item risk">
+        <div class="si-icon">⚠️</div>
+        <div>
+          <div class="si-title">CORS must be configured on Flowise</div>
+          <div class="si-desc">By default Flowise may not allow <code>fetch()</code> from the Experience Cloud domain. Set <code>CORS_ORIGINS=*</code> (or the specific EC domain) via Docker environment variable to permit cross-origin requests.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. OPS -->
+  <section id="ops">
+    <div class="section-number">Section 10</div>
+    <h2 class="section-title">Operations &amp; Limitations</h2>
+
+    <h3>Health Check Checklist</h3>
+    <table>
+      <thead><tr><th>Check</th><th>How to Verify</th><th>Expected Result</th></tr></thead>
+      <tbody>
+        <tr><td>Flowise running</td><td><code>docker ps | grep flowise</code></td><td>Status: Up</td></tr>
+        <tr><td>ngrok tunnel live</td><td><code>docker ps | grep ngrok-flowise</code></td><td>Status: Up</td></tr>
+        <tr><td>CSP Trusted Site active</td><td>Setup → Security → CSP Trusted Sites</td><td>FlowiseNgrok shows Enabled</td></tr>
+        <tr><td>Site published</td><td>Visit live site URL</td><td>KALLAX page loads with IKEA header</td></tr>
+        <tr><td>Chat working</td><td>Ask "What tools for KALLAX?" in chat</td><td>Answer returned in ~2 seconds</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Known Limitations</h3>
+    <table>
+      <thead><tr><th>Limitation</th><th>Impact</th><th>Production Fix</th></tr></thead>
+      <tbody>
+        <tr><td>Local machine dependency</td><td>Chat offline when Harish's machine is off</td><td>Host Flowise on Railway, Render, or a VPS</td></tr>
+        <tr><td>Publish not automatable</td><td>CLI deploys update draft — Experience Builder publish is manual</td><td>Use the Salesforce Sites REST API or accept manual publish step</td></tr>
+        <tr><td>No Salesforce auth on chat</td><td>Anyone visiting the site can use the chatbot</td><td>Add Flowise API key auth; gate the LWC behind a community login page</td></tr>
+        <tr><td>No chat history persistence</td><td>Session lost on page refresh</td><td>Enable Flowise database memory or store chatId in localStorage</td></tr>
+        <tr><td>Single org / dev edition</td><td>Site status shows "UnderConstruction" in some Salesforce metadata</td><td>Use a production org or a full sandbox with a proper domain</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <div class="callout-icon">💡</div>
+      <div class="callout-body">
+        <strong>Agentforce vs this approach — when to use which</strong>
+        Agentforce is the right choice when you need deep Salesforce data access, multi-step reasoning over CRM records, or enterprise support/SLA. This RAG approach is better when your knowledge base is a document corpus (PDFs, manuals, FAQs), you want full control over the AI stack, or you don't hold an Agentforce license.
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- FOOTER -->
+<div class="doc-footer">
+  <div>
+    <strong>KALLAX AI on Salesforce Experience Cloud</strong> — Architecture Document v1.0<br>
+    Built by Harish Mondepu · May 2026
+  </div>
+  <div style="text-align:right;">
+    Stack: Salesforce LWC · LWR · Flowise · Pinecone · Groq · ngrok · Docker<br>
+    Repo: <strong>github.com/harish3699/kallax-salesforce-ec</strong>
+  </div>
+</div>
+
+</body>
+</html>
