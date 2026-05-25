@@ -1,0 +1,168 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap');
+
+html,
+body {
+    height: 100%;
+    font-family: 'Noto Sans', sans-serif;
+}
+
+html {
+    background: white;
+}
+
+body {
+    margin: 0;
+}
+
+:root {
+    --ikea-blue: #0058A3;
+    --ikea-dark-blue: #003A75;
+    --ikea-yellow: #FFDA1A;
+    --ikea-yellow-dark: #F0C900;
+    --ikea-text: #111111;
+    --ikea-light-bg: #f5f5f5;
+    --ikea-border: #dfdfdf;
+    font-family: 'Noto Sans', sans-serif;
+}
+
+/* ── Global typography ── */
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Noto Sans', sans-serif;
+    font-weight: 700;
+    color: var(--ikea-text);
+}
+
+a {
+    color: var(--ikea-blue);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--ikea-dark-blue);
+    text-decoration: underline;
+}
+
+/* ── IKEA Header ── */
+.ikea-header {
+    background-color: var(--ikea-blue);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 68px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+
+.ikea-header-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ikea-header-badge {
+    background-color: var(--ikea-yellow);
+    color: var(--ikea-blue);
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: 4px 12px;
+    border-radius: 3px;
+    letter-spacing: 0.04em;
+    font-family: 'Noto Sans', sans-serif;
+}
+
+.ikea-header-title {
+    color: #ffffff;
+    font-size: 1.2rem;
+    font-weight: 600;
+    font-family: 'Noto Sans', sans-serif;
+    letter-spacing: 0.02em;
+}
+
+/* ── IKEA Hero section ── */
+.ikea-hero {
+    background: linear-gradient(135deg, var(--ikea-blue) 0%, var(--ikea-dark-blue) 100%);
+    color: white;
+    padding: 56px 32px;
+    text-align: center;
+}
+
+.ikea-hero h1 {
+    color: white;
+    font-size: 2.4rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.ikea-hero p {
+    color: rgba(255,255,255,0.88);
+    font-size: 1.15rem;
+    max-width: 580px;
+    margin: 0 auto 28px;
+    line-height: 1.6;
+}
+
+.ikea-cta-badge {
+    display: inline-block;
+    background: var(--ikea-yellow);
+    color: var(--ikea-blue);
+    font-weight: 700;
+    padding: 10px 28px;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: default;
+    font-family: 'Noto Sans', sans-serif;
+}
+
+/* ── Feature cards ── */
+.ikea-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+    padding: 40px 24px;
+    background: var(--ikea-light-bg);
+}
+
+.ikea-feature-card {
+    background: white;
+    border-radius: 6px;
+    padding: 28px 24px;
+    flex: 1 1 220px;
+    max-width: 260px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    border-top: 4px solid var(--ikea-blue);
+    text-align: center;
+}
+
+.ikea-feature-card .icon {
+    font-size: 2rem;
+    margin-bottom: 12px;
+}
+
+.ikea-feature-card h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ikea-blue);
+    margin-bottom: 8px;
+}
+
+.ikea-feature-card p {
+    font-size: 0.875rem;
+    color: #555;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* ── Footer ── */
+.ikea-footer {
+    background: var(--ikea-blue);
+    color: rgba(255,255,255,0.8);
+    text-align: center;
+    padding: 20px 24px;
+    font-size: 0.85rem;
+    font-family: 'Noto Sans', sans-serif;
+}
+
+.ikea-footer strong {
+    color: var(--ikea-yellow);
+}

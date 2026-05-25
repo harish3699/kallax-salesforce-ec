@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>true</isExposed>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property name="chatflowId"    type="String"  label="Chatflow ID"      default="08a01629-18df-4413-b468-c9c87731ed2a"/>
+            <property name="apiHost"       type="String"  label="Flowise API Host" default="https://unrelated-dedicator-muskiness.ngrok-free.dev"/>
+            <property name="botTitle"      type="String"  label="Bot Title"        default="KALLAX AI Assistant"/>
+            <property name="welcomeMsg"    type="String"  label="Welcome Message"  default="Hi! Ask me anything about KALLAX."/>
+            <property name="primaryColor"  type="String"  label="Primary Color"    default="#0058A3"/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>
